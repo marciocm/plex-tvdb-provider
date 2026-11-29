@@ -15,14 +15,14 @@ You need Docker with Compose, Plex Media Server 1.43 or newer, and a [TheTVDB v4
    curl -fsS http://localhost:3000/health
    ```
 
-The Compose file pins the Linux amd64 image to `v0.1.0`. GitHub Container Registry also offers a `latest` tag for the most recently published stable release. Docker keeps the cache in the `tvdb-cache` volume across container updates. Set `PLEX_TVDB_PORT` in `.env` if host port 3000 is already in use. Keep the port reachable from your Plex servers on your local network. The provider has no client authentication.
+The Compose file pins the Linux amd64 image to `v0.1.1`. GitHub Container Registry also offers a `latest` tag for the most recently published stable release. Docker keeps the cache in the `tvdb-cache` volume across container updates. Set `PLEX_TVDB_PORT` in `.env` if host port 3000 is already in use. Keep the port reachable from your Plex servers on your local network. The provider has no client authentication.
 
 If you prefer plain Docker, use the same `.env` file and the default port.
 
 ```sh
 docker run -d --name plex-tvdb-provider --restart unless-stopped \
   --env-file .env -p 3000:3000 -v plex-tvdb-cache:/data \
-  ghcr.io/marciocm/plex-tvdb-provider:v0.1.0
+  ghcr.io/marciocm/plex-tvdb-provider:v0.1.1
 ```
 
 ## Configure the cache
