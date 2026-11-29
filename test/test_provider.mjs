@@ -124,7 +124,8 @@ test('Plex discovery and TVDB matching, hierarchy, paging, misses and auth recov
   const translatedShow = (await request(show.key + '?X-Plex-Language=fr-CA&includeChildren=1')).MediaContainer.Metadata[0];
   assert.equal(translatedShow.title, 'Exemple');
   assert.equal(translatedShow.originalTitle, 'Example');
-  assert.match(translatedShow.summary, /^Un exemple\./);
+  assert.equal(show.summary, '');
+  assert.equal(translatedShow.summary, 'Un exemple.');
   assert.equal(translatedShow.guid, show.guid);
   assert.equal(translatedShow.Children.Metadata[1].parentTitle, 'Exemple');
   const translatedMatch = await request('/library/metadata/matches', {
