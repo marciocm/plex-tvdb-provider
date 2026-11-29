@@ -15,14 +15,14 @@ You need Docker with Compose, Plex Media Server 1.43 or newer, and a [TheTVDB v4
    curl -fsS http://localhost:3000/health
    ```
 
-The Compose file pins the Linux amd64 image to `v0.1.1`. GitHub Container Registry also offers a `latest` tag for the most recently published stable release. Docker keeps the cache in the `tvdb-cache` volume across container updates. Set `PLEX_TVDB_PORT` in `.env` if host port 3000 is already in use. Keep the port reachable from your Plex servers on your local network. The provider has no client authentication.
+The Compose file pins the Linux amd64 image to `v0.1.2`. GitHub Container Registry also offers a `latest` tag for the most recently published stable release. Docker keeps the cache in the `tvdb-cache` volume across container updates. Set `PLEX_TVDB_PORT` in `.env` if host port 3000 is already in use. Keep the port reachable from your Plex servers on your local network. The provider has no client authentication.
 
 If you prefer plain Docker, use the same `.env` file and the default port.
 
 ```sh
 docker run -d --name plex-tvdb-provider --restart unless-stopped \
   --env-file .env -p 3000:3000 -v plex-tvdb-cache:/data \
-  ghcr.io/marciocm/plex-tvdb-provider:v0.1.1
+  ghcr.io/marciocm/plex-tvdb-provider:v0.1.2
 ```
 
 ## Configure the cache
@@ -44,6 +44,8 @@ Register the same provider URL on each Plex server that should use it. See [Plex
 ## Choose an episode order
 
 The provider defaults to **TheTVDB (Aired)**. To use a different order, open the show in Plex Web and select **Edit → Advanced → Episode ordering**. Plex can list **DVD**, **Absolute**, and named orders such as **Streaming Order** when TheTVDB has numbered episodes for that order. Match the season and episode numbers in your filenames to the order you choose.
+
+If Plex requests an unsupported order, the provider still returns the show metadata and its available orders. It returns an empty season list for the requested order. Select a supported TheTVDB order and refresh the show to load its episode metadata.
 
 ## How show matching works
 

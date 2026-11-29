@@ -9,6 +9,7 @@ if (!/^tv\.plex\.agents\.custom\.[a-zA-Z0-9.]+$/.test(identifier)) {
 const metadataPath = '/library/metadata';
 const kinds = { 2: 'show', 3: 'season', 4: 'episode' };
 const defaultOrder = 'official';
+const unsupportedOrder = Symbol('unsupported episode order');
 const orderLabels = new Map([[defaultOrder, 'Aired'], ['dvd', 'DVD'], ['absolute', 'Absolute']]);
 const orderAliases = new Map([
   ['default', defaultOrder], ['aired', defaultOrder], ['tvdbairing', defaultOrder],
@@ -193,7 +194,7 @@ function seasonOrder(season) {
   return numericId(type?.id) ? 'tvdbOrder' + type.id : undefined;
 }
 
-/** Normalizes Plex order aliases while preserving the distinction between default and explicit requests. */
+/** Distinguishes omitted, supported, and unsupported Plex episode orders. */
 function requestedOrder(value) {
   if (value == null || value === '') return undefined;
   if (typeof value !== 'string') throw new RequestError(400, 'Invalid episode order');
@@ -202,7 +203,7 @@ function requestedOrder(value) {
   if (orderLabels.has(known)) return known;
   const custom = /^tvdborder([1-9][0-9]{0,14})$/i.exec(value);
   if (custom) return 'tvdbOrder' + custom[1];
-  throw new RequestError(404, 'Unknown TheTVDB episode order');
+  return unsupportedOrder;
 }
 
 /** Returns navigable seasons in the requested order, or across orders for an exact keyed lookup. */
@@ -481,6 +482,7 @@ export function createProvider(config) {
     const kind = Number.isInteger(body.type) ? kinds[body.type] : undefined;
     if (!kind) throw new RequestError(400, 'Unsupported metadata type');
     const order = requestedOrder(body.episodeOrder ?? body.episodeOrdering);
+    if (kind !== 'show' && order === unsupportedOrder) return envelope([]);
     const hint = typeof body.guid === 'string' ? body.guid.toLowerCase() : '';
     const external = hint.match(/^tvdb:\/\/([1-9][0-9]{0,14})$/)?.[1];
     if (external) {
@@ -562,9 +564,11 @@ export function createProvider(config) {
       } else {
         const parsed = url.pathname.match(/^\/library\/metadata\/(show|season|episode)-([1-9][0-9]{0,14})(?:-([1-9][0-9]{0,14}))?(?:\/(children|grandchildren|images))?$/);
         if (request.method !== 'GET' || !parsed) throw new RequestError(404, 'Unknown endpoint');
-        const order = requestedOrder(url.searchParams.get('episodeOrder') || url.searchParams.get('episodeOrdering'));
         const [, kind, id, seasonId, part] = parsed;
         if (seasonId && kind !== 'episode') throw new RequestError(404, 'Unknown endpoint');
+        const requested = requestedOrder(url.searchParams.get('episodeOrder') || url.searchParams.get('episodeOrdering'));
+        // A season or episode key already identifies its order.
+        const order = kind !== 'show' && requested === unsupportedOrder ? undefined : requested;
         if (kind === 'episode' && !seasonId && order && order !== defaultOrder) {
           throw new RequestError(404, 'Episode key belongs to Aired order');
         }

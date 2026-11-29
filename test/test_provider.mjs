@@ -180,8 +180,21 @@ test('Plex discovery and TVDB matching, hierarchy, paging, misses and auth recov
   assert.equal(children.totalSize, 3);
   assert.equal(children.Metadata[0].title, 'Pilot');
   assert.deepEqual(await request('/stats'), { cachedShows: 1, cachedEpisodes: 3 });
-  assert.equal((await request(show.key + '/children?episodeOrdering=tmdbAiring', {}, 404)).error,
-    'Unknown TheTVDB episode order');
+  const unsupportedQuery = '?episodeOrder=tmdbAiring';
+  const unsupported = await request(show.key + unsupportedQuery + '&includeChildren=1');
+  assert.deepEqual(unsupported, unavailableOrder);
+  for (const endpoint of ['/children?episodeOrdering=tmdbAiring', '/grandchildren' + unsupportedQuery]) {
+    const empty = (await request(show.key + endpoint)).MediaContainer;
+    assert.equal(empty.totalSize, 0);
+    assert.deepEqual(empty.Metadata, []);
+  }
+  for (const hint of [{ title: 'Example', year: 2021 }, { guid: 'tvdb://1' }]) {
+    const result = await match({ type: 2, ...hint, episodeOrder: 'tmdbAiring', includeChildren: 1 });
+    assert.deepEqual(result, unsupported);
+  }
+  assert.equal((await match({ type: 4, grandparentTitle: 'Example', parentIndex: 1, index: 2,
+    episodeOrder: 'tmdbAiring' })).MediaContainer.size, 0);
+  await request('/library/metadata/show-999' + unsupportedQuery, {}, 404);
   assert.equal((await match({ type: 2, title: 'Name', year: 2021 })).MediaContainer.size, 0);
 });
 
@@ -386,6 +399,10 @@ test('Plex uses one provider for Aired, DVD, Absolute and named episode orders',
     assert.equal(listedEpisode.guid, episodeGuid);
     const [episodeDetails] = await get(listedEpisode.key);
     assert.equal(episodeDetails.guid, episodeGuid);
+    const [seasonWithUnknownOrder] = await get(datedSeason.key + '?includeChildren=1&episodeOrder=unknown');
+    assert.deepEqual(seasonWithUnknownOrder, seasonDetails);
+    const [episodeWithUnknownOrder] = await get(listedEpisode.key + '?episodeOrder=unknown');
+    assert.deepEqual(episodeWithUnknownOrder, episodeDetails);
     assert.equal(episodeDetails.index, index);
     assert.equal(episodeDetails.parentIndex, selected.number);
     assert.deepEqual(episodeDetails.Guid, [{ id: 'tvdb://' + episode.id }]);
